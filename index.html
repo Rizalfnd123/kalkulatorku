@@ -1,0 +1,762 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101321">
+<title>Velora — Aesthetic Calculator</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #101321;
+  --panel: rgba(255,255,255,.075);
+  --panel2: rgba(255,255,255,.11);
+  --border: rgba(255,255,255,.13);
+  --text: #f5f5ff;
+  --muted: #969bb5;
+  --accent: #b5a0ff;
+  --accent2: #7ddfff;
+  --shadow: rgba(0,0,0,.28);
+  --key: rgba(255,255,255,.065);
+  --key-hover: rgba(255,255,255,.15);
+  --display: rgba(255,255,255,.035);
+}
+
+body.light {
+  --bg: #e9eafa;
+  --panel: rgba(255,255,255,.48);
+  --panel2: rgba(255,255,255,.7);
+  --border: rgba(255,255,255,.75);
+  --text: #292943;
+  --muted: #777895;
+  --accent: #8064db;
+  --accent2: #279bbd;
+  --shadow: rgba(80,70,120,.12);
+  --key: rgba(255,255,255,.43);
+  --key-hover: rgba(255,255,255,.8);
+  --display: rgba(255,255,255,.3);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 15px;
+  overflow-x: hidden;
+  transition: background .5s, color .5s;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 15%, rgba(143,100,255,.25), transparent 38%),
+    radial-gradient(ellipse at 85% 25%, rgba(51,201,255,.19), transparent 35%),
+    radial-gradient(ellipse at 50% 100%, rgba(255,119,190,.16), transparent 40%);
+  pointer-events: none;
+  animation: backgroundMove 12s ease-in-out infinite alternate;
+}
+
+@keyframes backgroundMove {
+  from { transform: scale(1); filter: hue-rotate(0deg); }
+  to { transform: scale(1.12); filter: hue-rotate(22deg); }
+}
+.scientific.open {
+  max-height: 300px;
+}
+.orb {
+  position: fixed;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: .23;
+  pointer-events: none;
+  animation: float 9s ease-in-out infinite alternate;
+}
+.orb.one { background: #a27aff; top: 5%; left: 5%; }
+.orb.two { background: #35d9ee; bottom: 4%; right: 6%; animation-delay: -4s; }
+
+@keyframes float {
+  to { transform: translate(45px, 40px) scale(1.2); }
+}
+
+.app {
+  width: min(100%, 410px);
+  position: relative;
+  z-index: 1;
+  animation: appear .8s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes appear {
+  from { opacity: 0; transform: translateY(30px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 0 5px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #a58aff, #64d5ee);
+  color: #17152d;
+  font-size: 21px;
+  box-shadow: 0 5px 22px rgba(153,120,255,.3);
+}
+.brand-name { font-size: 19px; font-weight: 700; letter-spacing: .5px; }
+.brand-sub { font-size: 10px; color: var(--muted); letter-spacing: 2px; }
+
+.top-actions { display: flex; gap: 8px; }
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  backdrop-filter: blur(15px);
+  border-radius: 13px;
+  color: var(--text);
+  font-size: 17px;
+  cursor: pointer;
+  transition: .25s;
+}
+.icon-btn:hover { transform: translateY(-3px); background: var(--panel2); }
+
+.calculator {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border-radius: 30px;
+  padding: 21px;
+  box-shadow: 0 25px 80px var(--shadow), inset 0 1px 0 rgba(255,255,255,.1);
+}
+
+.display {
+  min-height: 154px;
+  border-radius: 21px;
+  background: var(--display);
+  border: 1px solid var(--border);
+  padding: 17px 18px;
+  margin-bottom: 17px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.display-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mode-label {
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+.angle-mode {
+  border: 0;
+  background: var(--panel2);
+  color: var(--muted);
+  border-radius: 20px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.expression {
+  text-align: right;
+  font-family: 'DM Mono', monospace;
+  font-size: 18px;
+  color: var(--muted);
+  min-height: 28px;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.result {
+  text-align: right;
+  font-size: clamp(35px, 10vw, 48px);
+  font-weight: 500;
+  letter-spacing: -2px;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+  min-height: 57px;
+}
+.result.pop { animation: pop .2s ease; }
+@keyframes pop {
+  50% { transform: scale(1.035); color: var(--accent); }
+}
+
+.scientific {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  transition: max-height .4s, opacity .3s, margin .3s;
+}
+.scientific.open {
+  max-height: 180px;
+  opacity: 1;
+  margin-bottom: 14px;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.key {
+  min-width: 0;
+  height: 61px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--key);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 21px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform .17s, background .2s, box-shadow .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.key:hover {
+  background: var(--key-hover);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px var(--shadow);
+}
+.key:active { transform: scale(.91); }
+
+.key.utility {
+  color: var(--accent);
+  font-size: 17px;
+  background: rgba(160,130,255,.09);
+}
+.key.operator {
+  color: var(--accent2);
+  font-size: 24px;
+  background: rgba(100,200,255,.08);
+}
+.key.danger { color: #ff8ea9; }
+.key.equal {
+  background: linear-gradient(135deg, #a68aff, #66cfea);
+  color: #15152a;
+  border: none;
+  font-size: 27px;
+  font-weight: 700;
+  box-shadow: 0 7px 22px rgba(150,125,255,.25);
+}
+.key.equal:hover {
+  box-shadow: 0 9px 30px rgba(150,125,255,.45);
+}
+.key.zero { grid-column: span 2; }
+
+.bottom-info {
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 5px 0;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+.bottom-info span:last-child { color: var(--accent); }
+
+/* History panel */
+.history-panel {
+  position: absolute;
+  z-index: 5;
+  top: 60px;
+  right: 0;
+  width: min(100%, 320px);
+  max-height: 430px;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(25px);
+  border-radius: 20px;
+  padding: 17px;
+  box-shadow: 0 20px 50px var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: .25s;
+}
+.history-panel.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.history-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.history-heading strong { font-size: 14px; }
+.clear-history {
+  color: #ff8ea9;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+.history-item {
+  border-bottom: 1px solid var(--border);
+  padding: 11px 3px;
+  cursor: pointer;
+}
+.history-item:hover { background: var(--panel); }
+.history-expression { color: var(--muted); font-size: 11px; }
+.history-result { font-family: 'DM Mono', monospace; font-size: 17px; margin-top: 4px; }
+.empty-history { color: var(--muted); font-size: 12px; text-align: center; padding: 25px 0; }
+
+.toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translate(-50%, 20px);
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  color: var(--text);
+  padding: 10px 17px;
+  border-radius: 30px;
+  font-size: 12px;
+  opacity: 0;
+  transition: .3s;
+  pointer-events: none;
+  z-index: 10;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media(max-width:380px) {
+  .calculator { padding: 15px; }
+  .key { height: 55px; border-radius: 15px; }
+  .keys { gap: 8px; }
+  .scientific { gap: 7px; }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="orb one"></div>
+<div class="orb two"></div>
+
+<main class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">✳</div>
+      <div>
+        <div class="brand-name">velora.</div>
+        <div class="brand-sub">SMART CALCULATOR</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="sciToggle" title="Scientific Mode">ƒx</button>
+      <button class="icon-btn" id="historyToggle" title="Riwayat">◷</button>
+      <button class="icon-btn" id="themeToggle" title="Ganti tema">☼</button>
+    </div>
+  </header>
+
+  <section class="calculator">
+    <div class="display">
+      <div class="display-top">
+        <span class="mode-label">CALCULATION MODE</span>
+        <button class="angle-mode" id="angleToggle">DEG</button>
+      </div>
+      <div class="expression" id="expression">0</div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="scientific" id="scientific">
+      <button class="key utility" data-value="sin(">sin</button>
+      <button class="key utility" data-value="cos(">cos</button>
+      <button class="key utility" data-value="tan(">tan</button>
+      <button class="key utility" data-value="sqrt(">√</button>
+
+      <button class="key utility" data-value="log(">log</button>
+      <button class="key utility" data-value="ln(">ln</button>
+      <button class="key utility" data-value="^2">x²</button>
+      <button class="key utility" data-value="^">xʸ</button>
+
+      <button class="key utility" data-value="(">(</button>
+      <button class="key utility" data-value=")">)</button>
+      <button class="key utility" data-value="pi">π</button>
+      <button class="key utility" data-value="e">e</button>
+
+      <button class="key utility" data-value="!">x!</button>
+      <button class="key utility" data-value="abs(">abs</button>
+      <button class="key utility" data-value="exp(">exp</button>
+      <button class="key utility" data-value="Ans">Ans</button>
+    </div>
+
+    <div class="keys" id="keys">
+      <button class="key danger" data-action="clear">AC</button>
+      <button class="key utility" data-action="delete">⌫</button>
+      <button class="key utility" data-value="%">%</button>
+      <button class="key operator" data-value="÷">÷</button>
+
+      <button class="key" data-value="7">7</button>
+      <button class="key" data-value="8">8</button>
+      <button class="key" data-value="9">9</button>
+      <button class="key operator" data-value="×">×</button>
+
+      <button class="key" data-value="4">4</button>
+      <button class="key" data-value="5">5</button>
+      <button class="key" data-value="6">6</button>
+      <button class="key operator" data-value="−">−</button>
+
+      <button class="key" data-value="1">1</button>
+      <button class="key" data-value="2">2</button>
+      <button class="key" data-value="3">3</button>
+      <button class="key operator" data-value="+">+</button>
+
+      <button class="key utility" data-action="sign">±</button>
+      <button class="key zero" data-value="0">0</button>
+      <button class="key" data-value=".">.</button>
+      <button class="key equal" data-action="equals">=</button>
+    </div>
+  </section>
+
+  <div class="bottom-info">
+    <span>✦ Designed for clarity</span>
+    <span>VELORA v1.0</span>
+  </div>
+
+  <aside class="history-panel" id="historyPanel">
+    <div class="history-heading">
+      <strong>Calculation History</strong>
+      <button class="clear-history" id="clearHistory">Clear all</button>
+    </div>
+    <div id="historyList">
+      <div class="empty-history">Belum ada riwayat perhitungan.</div>
+    </div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let input = "";
+let answer = 0;
+let lastAnswer = 0;
+let isDegree = true;
+let justCalculated = false;
+let history = [];
+
+const expressionEl = $("expression");
+const resultEl = $("result");
+
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
+}
+
+function formatNumber(n) {
+  if (!Number.isFinite(n)) return "Error";
+  if (Math.abs(n) > 1e12 || (Math.abs(n) < 1e-7 && n !== 0)) {
+    return n.toExponential(6);
+  }
+  return Number(n.toPrecision(12)).toLocaleString("en-US", {
+    maximumFractionDigits: 10
+  });
+}
+
+function display() {
+  expressionEl.textContent = input || "0";
+
+  if (!input) {
+    resultEl.textContent = "0";
+    return;
+  }
+
+  try {
+    const value = calculate(input);
+    resultEl.textContent = formatNumber(value);
+  } catch {
+    resultEl.textContent = " ";
+  }
+}
+
+function factorial(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 170) {
+    throw Error("Factorial tidak valid");
+  }
+  let result = 1;
+  for (let i = 2; i <= n; i++) result *= i;
+  return result;
+}
+
+function calculate(raw) {
+  if (!raw) throw Error("Empty");
+
+  let s = raw
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/−/g, "-")
+    .replace(/π/g, "pi")
+    .replace(/√/g, "sqrt")
+    .replace(/\^/g, "**")
+    .replace(/(\d+(?:\.\d+)?)%/g, "($1/100)")
+    .replace(/Ans/g, `(${lastAnswer})`);
+
+  // Convert factorials, including parenthesized expressions.
+  for (let i = 0; i < 10; i++) {
+    const before = s;
+    s = s.replace(/(\d+(?:\.\d+)?|\([^()]*\))!/g, "fact($1)");
+    if (before === s) break;
+  }
+
+  const allowed = /^[0-9+\-*/().,\sA-Za-z_]*$/;
+  if (!allowed.test(s)) throw Error("Invalid characters");
+
+  const names = s.match(/[A-Za-z_]+/g) || [];
+  const permitted = [
+    "sin", "cos", "tan", "sqrt", "log", "ln",
+    "abs", "exp", "pi", "e", "fact"
+  ];
+  if (names.some(name => !permitted.includes(name))) {
+    throw Error("Invalid function");
+  }
+
+  const toRadians = n => isDegree ? n * Math.PI / 180 : n;
+
+  const scope = {
+    sin: n => Math.sin(toRadians(n)),
+    cos: n => Math.cos(toRadians(n)),
+    tan: n => Math.tan(toRadians(n)),
+    sqrt: Math.sqrt,
+    log: Math.log10,
+    ln: Math.log,
+    abs: Math.abs,
+    exp: Math.exp,
+    pi: Math.PI,
+    e: Math.E,
+    fact: factorial
+  };
+
+  const value = Function(...Object.keys(scope), `"use strict"; return (${s});`)
+    (...Object.values(scope));
+
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw Error("Invalid result");
+  }
+  return value;
+}
+
+function addValue(value) {
+  if (justCalculated && /^[0-9.]$/.test(value)) {
+    input = "";
+  }
+  justCalculated = false;
+
+  if (value === ".") {
+    const current = input.split(/[+\-−×÷()]/).pop();
+    if (current.includes(".")) return;
+    if (!current) value = "0.";
+  }
+
+  if (value === "pi") value = "π";
+
+  input += value;
+  display();
+}
+
+function clearAll() {
+  input = "";
+  justCalculated = false;
+  display();
+}
+
+function deleteLast() {
+  if (justCalculated) {
+    clearAll();
+    return;
+  }
+  const functions = ["sqrt(", "sin(", "cos(", "tan(", "log(", "ln(", "abs(", "exp("];
+  const found = functions.find(fn => input.endsWith(fn));
+  input = found ? input.slice(0, -found.length) : input.slice(0, -1);
+  display();
+}
+
+function changeSign() {
+  if (!input) return;
+  input = `-(${input})`;
+  justCalculated = false;
+  display();
+}
+
+function calculateResult() {
+  try {
+    const value = calculate(input);
+    const oldInput = input;
+    answer = value;
+    lastAnswer = value;
+    history.unshift({ expression: oldInput, result: value });
+    history = history.slice(0, 30);
+    renderHistory();
+
+    resultEl.textContent = formatNumber(value);
+    resultEl.classList.remove("pop");
+    void resultEl.offsetWidth;
+    resultEl.classList.add("pop");
+
+    input = String(Number(value.toPrecision(12)));
+    expressionEl.textContent = oldInput + " =";
+    justCalculated = true;
+  } catch {
+    showToast("Periksa kembali perhitunganmu");
+  }
+}
+
+$("keys").addEventListener("click", e => {
+  const button = e.target.closest("button");
+  if (!button) return;
+
+  if (button.dataset.action === "clear") clearAll();
+  else if (button.dataset.action === "delete") deleteLast();
+  else if (button.dataset.action === "sign") changeSign();
+  else if (button.dataset.action === "equals") calculateResult();
+  else if (button.dataset.value) addValue(button.dataset.value);
+});
+
+$("scientific").addEventListener("click", e => {
+  const button = e.target.closest("button");
+  if (button?.dataset.value) addValue(button.dataset.value);
+});
+
+$("angleToggle").addEventListener("click", () => {
+  isDegree = !isDegree;
+  $("angleToggle").textContent = isDegree ? "DEG" : "RAD";
+  display();
+});
+
+$("historyToggle").addEventListener("click", () => {
+  $("historyPanel").classList.toggle("show");
+});
+
+$("clearHistory").addEventListener("click", () => {
+  history = [];
+  renderHistory();
+  showToast("Riwayat dibersihkan");
+});
+
+function renderHistory() {
+  const list = $("historyList");
+  if (!history.length) {
+    list.innerHTML = '<div class="empty-history">Belum ada riwayat perhitungan.</div>';
+    return;
+  }
+
+  list.innerHTML = history.map((item, index) => `
+    <div class="history-item" data-index="${index}">
+      <div class="history-expression">${escapeHTML(item.expression)}</div>
+      <div class="history-result">= ${escapeHTML(formatNumber(item.result))}</div>
+    </div>
+  `).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+$("historyList").addEventListener("click", e => {
+  const item = e.target.closest(".history-item");
+  if (!item) return;
+  const selected = history[Number(item.dataset.index)];
+  input = String(Number(selected.result.toPrecision(12)));
+  justCalculated = true;
+  $("historyPanel").classList.remove("show");
+  display();
+});
+
+$("themeToggle").addEventListener("click", () => {
+  document.body.classList.toggle("light");
+  $("themeToggle").textContent =
+    document.body.classList.contains("light") ? "☾" : "☼";
+});
+
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (/^[0-9.]$/.test(e.key)) addValue(e.key);
+  else if (e.key === "+") addValue("+");
+  else if (e.key === "-") addValue("−");
+  else if (e.key === "*") addValue("×");
+  else if (e.key === "/") {
+    e.preventDefault();
+    addValue("÷");
+  }
+  else if (e.key === "%") addValue("%");
+  else if (e.key === "(" || e.key === ")") addValue(e.key);
+  else if (e.key === "Enter" || e.key === "=") {
+    e.preventDefault();
+    calculateResult();
+  }
+  else if (e.key === "Backspace") deleteLast();
+  else if (e.key === "Escape") clearAll();
+});
+$("sciToggle").addEventListener("click", () => {
+  $("scientific").classList.toggle("open");
+  showToast(
+    $("scientific").classList.contains("open")
+      ? "Scientific mode activated"
+      : "Standard mode activated"
+  );
+});
+display();
+</script>
+</body>
+</html>
